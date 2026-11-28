@@ -293,12 +293,12 @@ let bodyMesh = null, linesObj = null, sliceObj = null, boxObj = null;
 function modelSpec() {
   const v = $('fModel').value, size = parseFloat($('fSize').value);
   if (v === 'sphere' || v === 'cylinder') return { type: v, size_m: size || 0.2 };
-  if (v === 'wing') return { type: 'wing', wing: getWingForm() };
+  if (v === 'wing') { $('fDom').value = 'compact'; return { type: 'wing', wing: getWingForm() }; }
   return { type: 'file', file: v, size_m: size || undefined };
 }
 function flowCfg() {
   const n = (id) => { const x = parseFloat($(id).value); return Number.isFinite(x) ? x : null; };
-  const cfg = { speed_ms: n('fV') ?? 15, aoa_deg: n('fAoa') ?? 0, sideslip_deg: n('fBeta') ?? 0, resolution: n('fRes') ?? 160, smagorinsky: n('fCs') ?? 0.16 };
+  const cfg = { speed_ms: n('fV') ?? 15, aoa_deg: n('fAoa') ?? 0, sideslip_deg: n('fBeta') ?? 0, resolution: n('fRes') ?? 160, smagorinsky: n('fCs') ?? 0.16, domain: $('fDom').value };
   if (n('fAref')) cfg.ref_area_m2 = n('fAref');
   if (n('fCref')) { cfg.ref_chord_m = n('fCref'); cfg.ref_length_m = n('fCref'); }
   if ($('fModel').value === 'wing' && wingState.res) {
@@ -482,7 +482,7 @@ function renderFlowResults() {
   $('metrics').innerHTML = [
     card('Status', st.running ? 'running' : (s.diverged ? 'diverged' : 'stopped'), st.running ? 'good' : s.diverged ? 'bad' : ''),
     card('Flow-throughs', `${fmt(s.flow_throughs, 2)} / ${fmt(st.target_flow_throughs, 1)}`), card('Grid', `${s.grid.join('×')} (${fmt(s.cells / 1e6, 2)} M)`),
-    card('Cell size', `${fmt(s.h_mm, 2)} mm`), card('GPU speed', `${fmt(s.mlups, 0)} MLUPS`), card('Reynolds', Number(s.Re).toExponential(2)),
+    card('Cell size / voxels', `${fmt(s.h_mm, 2)} mm · ${s.voxel_method}`), card('GPU speed', `${fmt(s.mlups, 0)} MLUPS`), card('Reynolds', Number(s.Re).toExponential(2)),
     card('CL', fmt(m.CL, 4)), card('CD (total)', fmt(m.CD, 4)), card('CD pressure', fmt(m.CDp, 4)), card('CD friction', fmt(m.CDf, 4)),
     card('L/D', fmt(m.LD, 2)), card('Cm (ref)', fmt(m.Cm, 4)), card('Lift', `${fmt(m.lift_N, 2)} N`), card('Drag', `${fmt(m.drag_N, 3)} N`),
     card('Cells per ref. length', `${fmt(s.ref_cells, 1)}${s.ref_cells < 30 ? ' — drag not reliable' : ''}`, s.ref_cells < 30 ? 'warn' : 'good'),

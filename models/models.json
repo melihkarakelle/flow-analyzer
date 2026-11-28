@@ -1,3 +1,26 @@
 {
-  "cessna172.stl": {"title": "Cessna 172 (Thingiverse 814319, KG12)", "rot": [["x", -90], ["y", -90]], "size_m": 11.0}
+  "cessna172.stl": {
+    "title": "Cessna 172 (Thingiverse 814319, KG12)",
+    "rot": [
+      [
+        "x",
+        -90
+      ],
+      [
+        "y",
+        -90
+      ]
+    ],
+    "size_m": 11.0
+  },
+  "ucan_kanat_aero.stl": {
+    "title": "Flying wing 1000 (ucan_kanat, aero surface)",
+    "rot": [
+      [
+        "x",
+        -90
+      ]
+    ],
+    "size_m": 1.0
+  }
 }

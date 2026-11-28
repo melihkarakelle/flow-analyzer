@@ -39,8 +39,9 @@ class FlowCase:
         D = float((hi - lo).max())
         res = float(cfg.get("resolution", 96))
         h = D / res
-        up, down, lat = (float(cfg.get("margin_up", 0.8)), float(cfg.get("margin_down", 2.2)),
-                         float(cfg.get("margin_side", 0.6)))
+        dom = {"normal": (0.8, 2.2, 0.6), "compact": (0.5, 1.3, 0.35)}.get(cfg.get("domain", "normal"), (0.8, 2.2, 0.6))
+        up, down, lat = (float(cfg.get("margin_up", dom[0])), float(cfg.get("margin_down", dom[1])),
+                         float(cfg.get("margin_side", dom[2])))
         max_cells = float(cfg.get("max_cells", 4.5e6))
         while True:
             o = np.array([lo[0] - up * D, lo[1] - lat * D, lo[2] - lat * D])
@@ -54,9 +55,21 @@ class FlowCase:
         t0 = time.perf_counter()
         self.voxel_method = cfg.get("voxel", "auto")
         if self.voxel_method == "auto":
-            from .voxel import is_watertight
-            self.voxel_method = "parity" if is_watertight(self.tris) else "shell"
-        self.solid = voxelize(self.tris, o, h, shape, self.voxel_method)
+            from .voxel import is_watertight, mesh_volume
+            if is_watertight(self.tris):
+                self.voxel_method = "parity"
+                s = voxelize(self.tris, o, h, shape, "parity")
+                # thin parts (wing skins thinner than a cell) vanish with a cell-centre test:
+                # then add the surface shell so the body stays continuous
+                if s.sum() * h ** 3 < 0.8 * mesh_volume(self.tris):
+                    self.voxel_method = "parity+shell"
+                    s = voxelize(self.tris, o, h, shape, "parity+shell")
+                self.solid = s
+            else:
+                self.voxel_method = "shell"
+                self.solid = voxelize(self.tris, o, h, shape, "shell")
+        else:
+            self.solid = voxelize(self.tris, o, h, shape, self.voxel_method)
         self.t_voxel = time.perf_counter() - t0
 
         # physical scaling

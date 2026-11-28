@@ -162,10 +162,17 @@ def voxelize(tris: np.ndarray, origin, h: float, shape, method: str = "auto") ->
     'shell' (surface shell + exterior flood fill, robust for open meshes)."""
     if method == "auto":
         method = "parity" if is_watertight(tris) else "shell"
-    if method == "parity":
+    if method in ("parity", "parity+shell"):
         s = parity_fill(tris, origin, h, shape)
         if s.any():
+            if method == "parity+shell":
+                s |= surface_shell(tris, origin, h, shape)
             return s
     shell = surface_shell(tris, origin, h, shape)
     ext = flood_exterior(shell)
     return ~ext
+
+
+def mesh_volume(tris: np.ndarray) -> float:
+    a, b, c = tris[:, 0], tris[:, 1], tris[:, 2]
+    return float(abs(np.einsum("ij,ij->i", a, np.cross(b, c)).sum()) / 6.0)
