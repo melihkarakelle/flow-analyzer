@@ -22,5 +22,15 @@
       ]
     ],
     "size_m": 1.0
+  },
+  "ucan_kanat2_aero.stl": {
+    "title": "Flying wing 1600 v2 (ucan_kanat, aero surface)",
+    "rot": [
+      [
+        "x",
+        -90
+      ]
+    ],
+    "size_m": 1.6
   }
 }
