@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+# third-party meshes: licences differ, keep them local
+models/*.stl
+models/*.obj

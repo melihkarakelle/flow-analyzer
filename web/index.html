@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flow Analyzer</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{"imports":{
+  "three":"./vendor/three.module.js",
+  "three/addons/":"./vendor/"
+}}
+</script>
+</head>
+<body>
+<div id="app">
+  <aside id="panel">
+    <header>
+      <h1>Flow Analyzer</h1>
+      <div id="gpu" class="sub"></div>
+    </header>
+    <nav class="tabs">
+      <button data-tab="wing" class="on">Wing</button>
+      <button data-tab="flow">3D Flow</button>
+      <button data-tab="proj">Projects</button>
+    </nav>
+
+    <!-- ================= WING ================= -->
+    <div class="tab" id="tab-wing">
+      <section>
+        <label class="row"><span>Preset</span><select id="wPreset"></select></label>
+        <label class="row"><span>Name</span><input id="wName" value="New wing"></label>
+      </section>
+      <section>
+        <h2>Sections (half span, mm)</h2>
+        <table id="secTable">
+          <thead><tr><th>y</th><th>x LE</th><th>z</th><th>chord</th><th>twist°</th><th>airfoil</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="btns"><button id="addSec">+ Section</button></div>
+        <datalist id="afList"></datalist>
+      </section>
+      <section>
+        <h2>Elevons</h2>
+        <div class="grid2">
+          <label>From y (mm)<input id="elY0" type="number"></label>
+          <label>To y (mm)<input id="elY1" type="number"></label>
+          <label>Hinge (% chord)<input id="elH" type="number"></label>
+          <label>Max deflection (°)<input id="elMax" type="number"></label>
+        </div>
+      </section>
+      <section>
+        <h2>Mass, CG, power</h2>
+        <div class="grid2">
+          <label>Mass w/o battery (g)<input id="mass" type="number"></label>
+          <label>CG x (mm, blank = auto)<input id="cgx" type="number" placeholder="auto"></label>
+          <label>Target static margin (%)<input id="sm" type="number"></label>
+          <label>Extra drag area (cm²)<input id="xdrag" type="number"></label>
+          <label>Cell<select id="cell"></select></label>
+          <label>Series × parallel<span class="pair"><input id="cs" type="number" min="1" max="6"><input id="cp" type="number" min="1" max="6"></span></label>
+          <label>Propulsion η (total)<input id="eta" type="number" step="0.01"></label>
+          <label>Avionics (W)<input id="avw" type="number" step="0.1"></label>
+          <label>Cruise speed (m/s, blank = auto)<input id="vcr" type="number" placeholder="auto"></label>
+          <label>n<sub>crit</sub> (transition)<input id="ncrit" type="number"></label>
+        </div>
+      </section>
+      <div class="btns sticky">
+        <button class="primary" id="wAnalyze">Analyze wing</button>
+        <button id="wToFlow">Send to 3D flow</button>
+      </div>
+    </div>
+
+    <!-- ================= FLOW ================= -->
+    <div class="tab hidden" id="tab-flow">
+      <section>
+        <h2>Model</h2>
+        <label class="row"><span>Body</span><select id="fModel"></select></label>
+        <label class="row"><span>Size (m)</span><input id="fSize" type="number" step="0.01" title="largest dimension"></label>
+        <div id="rotBox">
+          <div class="sub">Nose must point to −X (upstream), top to +Y.</div>
+          <div class="btns small">
+            <button data-rot="x,90">X+90</button><button data-rot="x,-90">X−90</button>
+            <button data-rot="y,90">Y+90</button><button data-rot="y,-90">Y−90</button>
+            <button data-rot="z,90">Z+90</button><button data-rot="z,-90">Z−90</button>
+            <button data-rot="reset">Reset</button>
+          </div>
+        </div>
+        <div class="btns"><button id="fUpload">Upload STL / OBJ…</button><input type="file" id="fFile" accept=".stl,.obj" hidden></div>
+      </section>
+      <section>
+        <h2>Conditions</h2>
+        <div class="grid2">
+          <label>Airspeed (m/s)<input id="fV" type="number" value="15"></label>
+          <label>Angle of attack (°)<input id="fAoa" type="number" value="4"></label>
+          <label>Sideslip (°)<input id="fBeta" type="number" value="0"></label>
+          <label>Resolution (cells / size)<input id="fRes" type="number" value="160"></label>
+          <label>Flow-throughs<input id="fFt" type="number" value="3" step="0.5"></label>
+          <label>Smagorinsky C<sub>s</sub><input id="fCs" type="number" value="0.16" step="0.01"></label>
+          <label>Ref. area (m², blank = auto)<input id="fAref" type="number" placeholder="auto"></label>
+          <label>Ref. chord (m, blank = auto)<input id="fCref" type="number" placeholder="auto"></label>
+        </div>
+        <div class="sub" id="fEstimate"></div>
+      </section>
+      <div class="btns">
+        <button class="primary" id="fStart">Start</button>
+        <button id="fPause">Pause</button>
+        <button id="fResume">Continue</button>
+      </div>
+      <section>
+        <h2>Display</h2>
+        <label class="row"><span>Colour</span><select id="dColor"><option value="speed">Speed |V|/V∞</option><option value="cp">Pressure Cp</option></select></label>
+        <label class="chk"><input type="checkbox" id="dLines" checked> Streamlines</label>
+        <label class="chk"><input type="checkbox" id="dParticles" checked> Particles</label>
+        <label class="chk"><input type="checkbox" id="dSurface" checked> Surface colour</label>
+        <label class="chk"><input type="checkbox" id="dBox"> Domain box</label>
+        <label class="row"><span>Seeds</span><select id="dSeed"><option value="grid">Grid</option><option value="rake_v">Vertical rake</option><option value="rake_h">Horizontal rake</option></select></label>
+        <label class="row"><span>Seed position</span><input type="range" id="dSeedPos" min="0" max="1" step="0.01" value="0.5"><output id="dSeedPosV">0.50</output></label>
+        <label class="row"><span>Lines</span><input type="range" id="dN" min="4" max="60" value="22"><output id="dNV">22</output></label>
+        <label class="row"><span>Particles</span><input type="range" id="dPN" min="0" max="12000" step="500" value="4000"><output id="dPNV">4000</output></label>
+        <label class="row"><span>Slice</span><select id="dSlice"><option value="off">Off</option><option value="xy">Side (XY)</option><option value="xz">Top (XZ)</option><option value="yz">Front (YZ)</option></select></label>
+        <label class="row"><span>Slice position</span><input type="range" id="dSlicePos" min="0" max="1" step="0.01" value="0.5"><output id="dSlicePosV">0.50</output></label>
+      </section>
+    </div>
+
+    <!-- ================= PROJECTS ================= -->
+    <div class="tab hidden" id="tab-proj">
+      <section>
+        <h2>Save</h2>
+        <label class="row"><span>Name</span><input id="pName" placeholder="project name"></label>
+        <textarea id="pNotes" rows="4" placeholder="Notes"></textarea>
+        <div class="btns"><button class="primary" id="pSave">Save project</button></div>
+        <div class="sub">Saves the wing definition, flow settings and the latest results to projects/&lt;name&gt;.json.</div>
+      </section>
+      <section>
+        <h2>Saved projects</h2>
+        <div id="pList"></div>
+      </section>
+    </div>
+  </aside>
+
+  <main id="main">
+    <div id="view">
+      <div id="legend"><div id="lname"></div><div id="lbar"></div><div id="lticks"></div></div>
+      <div id="viewMsg"></div>
+    </div>
+    <div id="results">
+      <div id="metrics"></div>
+      <div id="charts"></div>
+    </div>
+  </main>
+</div>
+<div id="toast"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
