@@ -477,7 +477,7 @@ function stepParticles(dt) {
 
 function renderFlowResults() {
   const st = flowState.status;
-  if (!st || !st.active) { $('metrics').innerHTML = '<div class="sub">Choose a body and press <b>Start</b>. The lattice Boltzmann solver runs on the GPU; results are averaged over the last quarter of the run. Uniform grid: lift and flow pattern are good from ~10 cells per chord, drag needs 30+ — for wing lift/drag/stability numbers use the Wing tab (VLM + NeuralFoil).</div>'; clearCharts(); return; }
+  if (!st || !st.active) { $('metrics').innerHTML = '<div class="sub">Choose a body and press <b>Start</b>. The lattice Boltzmann solver runs on the GPU; results are averaged over the last quarter of the run. Uniform grid with staircase walls: for thin wings the forces need 50+ cells per chord and the chord must rise over several cells at the angle of attack, otherwise use this tab for the flow picture only. Wing lift / drag / stability numbers come from the Wing tab (VLM + NeuralFoil).</div>'; clearCharts(); return; }
   const s = st.summary, m = s.mean || {};
   $('metrics').innerHTML = [
     card('Status', st.running ? 'running' : (s.diverged ? 'diverged' : 'stopped'), st.running ? 'good' : s.diverged ? 'bad' : ''),
@@ -485,7 +485,8 @@ function renderFlowResults() {
     card('Cell size / voxels', `${fmt(s.h_mm, 2)} mm · ${s.voxel_method}`), card('GPU speed', `${fmt(s.mlups, 0)} MLUPS`), card('Reynolds', Number(s.Re).toExponential(2)),
     card('CL', fmt(m.CL, 4)), card('CD (total)', fmt(m.CD, 4)), card('CD pressure', fmt(m.CDp, 4)), card('CD friction', fmt(m.CDf, 4)),
     card('L/D', fmt(m.LD, 2)), card('Cm (ref)', fmt(m.Cm, 4)), card('Lift', `${fmt(m.lift_N, 2)} N`), card('Drag', `${fmt(m.drag_N, 3)} N`),
-    card('Cells per ref. length', `${fmt(s.ref_cells, 1)}${s.ref_cells < 30 ? ' — drag not reliable' : ''}`, s.ref_cells < 30 ? 'warn' : 'good'),
+    card('Cells per ref. length', `${fmt(s.ref_cells, 1)}${s.ref_cells < 50 ? ' — forces qualitative' : ''}`, s.ref_cells < 50 ? 'warn' : 'good'),
+    card('Incidence resolved', `${fmt(s.incidence_cells, 1)} cells${s.incidence_cells < 2 ? ' — lift not resolved' : ''}`, s.incidence_cells < 2 ? 'bad' : ''),
     card('Ref. area / length', `${fmt(s.A_ref_m2 * 1e4, 1)} cm² · ${fmt(s.L_ref_m * 1000, 0)} mm`), card('Speed / q', `${fmt(s.speed_ms, 1)} m/s · ${fmt(m.q_Pa, 1)} Pa`),
   ].join('');
   const h = st.history || []; if (!h.length) { clearCharts(); return; }

@@ -176,3 +176,30 @@ def voxelize(tris: np.ndarray, origin, h: float, shape, method: str = "auto") ->
 def mesh_volume(tris: np.ndarray) -> float:
     a, b, c = tris[:, 0], tris[:, 1], tris[:, 2]
     return float(abs(np.einsum("ij,ij->i", a, np.cross(b, c)).sum()) / 6.0)
+
+
+def mesh_area(tris: np.ndarray) -> float:
+    return float(0.5 * np.linalg.norm(np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]), axis=1).sum())
+
+
+def seal_diagonals(s: np.ndarray, passes: int = 2) -> np.ndarray:
+    """Make solid walls tight for D3Q19 diagonal links.
+
+    A diagonal link from fluid cell p to p+ea+eb slips between two solid cells p+ea and p+eb
+    that touch only along an edge (staircase plates).  Fill p in that case.
+    """
+    s = s.copy()
+    for _ in range(passes):
+        add = np.zeros_like(s)
+        for a in range(3):
+            for b in range(a + 1, 3):
+                for sa in (1, -1):
+                    for sb in (1, -1):
+                        A = np.roll(s, -sa, axis=a)              # solid(p + sa*ea)
+                        B = np.roll(s, -sb, axis=b)              # solid(p + sb*eb)
+                        AB = np.roll(np.roll(s, -sa, axis=a), -sb, axis=b)
+                        add |= (~s) & A & B & (~AB)
+        if not add.any():
+            break
+        s |= add
+    return s

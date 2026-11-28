@@ -55,21 +55,22 @@ class FlowCase:
         t0 = time.perf_counter()
         self.voxel_method = cfg.get("voxel", "auto")
         if self.voxel_method == "auto":
-            from .voxel import is_watertight, mesh_volume
+            from .voxel import is_watertight, mesh_area, mesh_volume
             if is_watertight(self.tris):
-                self.voxel_method = "parity"
-                s = voxelize(self.tris, o, h, shape, "parity")
-                # thin parts (wing skins thinner than a cell) vanish with a cell-centre test:
-                # then add the surface shell so the body stays continuous
-                if s.sum() * h ** 3 < 0.8 * mesh_volume(self.tris):
-                    self.voxel_method = "parity+shell"
-                    s = voxelize(self.tris, o, h, shape, "parity+shell")
-                self.solid = s
+                # thin bodies (wings: mean thickness ~ 2 V/A below 3 cells) lose cells with a pure
+                # cell-centre test -> add the surface shell so the body stays continuous
+                thin = 2 * mesh_volume(self.tris) / max(mesh_area(self.tris), 1e-12) < 3 * h
+                self.voxel_method = "parity+shell" if thin else "parity"
+                self.solid = voxelize(self.tris, o, h, shape, self.voxel_method)
             else:
                 self.voxel_method = "shell"
                 self.solid = voxelize(self.tris, o, h, shape, "shell")
         else:
             self.solid = voxelize(self.tris, o, h, shape, self.voxel_method)
+        from .voxel import seal_diagonals
+        n0 = int(self.solid.sum())
+        self.solid = seal_diagonals(self.solid)
+        self.sealed_cells = int(self.solid.sum()) - n0
         self.t_voxel = time.perf_counter() - t0
 
         # physical scaling
@@ -162,6 +163,8 @@ class FlowCase:
             "A_ref_m2": self.A_ref, "planform_m2": self.planform_area, "frontal_m2": self.frontal_area,
             "L_ref_m": self.L_ref, "speed_ms": self.V, "diverged": self.diverged,
             "ref_cells": self.L_ref / self.h, "voxel_method": self.voxel_method,
+            # how many cells the chord rises over at this angle of attack (< 2: incidence not resolved)
+            "incidence_cells": self.L_ref * abs(math.sin(math.radians(float(self.cfg.get("aoa_deg", 0.0))))) / self.h,
             "voxel_s": self.t_voxel,
             "mlups": (self.solver.step_count * np.prod(self.shape) / self.t_run / 1e6) if self.t_run else 0,
         }

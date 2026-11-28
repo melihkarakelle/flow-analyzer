@@ -47,8 +47,16 @@ The Wing tab works with numpy only. scipy is **not** used (it is broken on this 
 ### Accuracy notes
 - Sphere validation (Re 100, D = 24–34 cells): Cd 1.20 vs 1.09 reference (+10 %, staircase walls).
 - VLM: elliptic wing e = 1.01, lift slope within 3–5 % of lifting-surface theory (thin plate).
-- The 3D grid is uniform: lift and flow pattern are usable from ~10 cells per chord, drag needs
-  30+ cells per chord. For wing lift / drag / stability numbers use the Wing tab.
+- The 3D grid is uniform with staircase (half-way bounce-back) walls. Bluff bodies are fine at
+  ~25+ cells across. Thin wings are **not** resolved at the 10–20 cells per chord that fit a 1 m
+  model in 4.5 M cells: a 4° incidence moves the trailing edge by less than one cell, so the voxel
+  wing is the same plate at every small angle and the lift / drag come out wrong (tested
+  2026-11-28: rectangular AR 8 wing, CL ~0 at 0° and 4°, CD ~0.25). Use the 3D tab for the flow
+  picture (streamlines, separation, pod / fin interference) and the Wing tab for numbers.
+  The UI flags this ("Incidence resolved" < 2 cells, "Cells per ref. length" < 50).
+  Planned fix: interpolated bounce-back (Bouzidi, sub-cell wall position) + local grid refinement.
+- Thin bodies are voxelized with cell-centre parity + the surface shell, and staircase plates are
+  sealed against D3Q19 diagonal leaks.
 - Memory: ~0.7 GB per million cells; the cell cap is 4.5 M (16 GB machine). Run one case at a time.
 
 ## Layout
