@@ -106,11 +106,9 @@ flowchart LR
 ### 1. Get the code
 
 ```sh
-gh repo clone melihkarakelle/flow-analyzer      # private repo: needs `gh auth login` first
+git clone https://github.com/melihkarakelle/flow-analyzer.git
 cd flow-analyzer
 ```
-
-(or `git clone https://github.com/melihkarakelle/flow-analyzer.git` with a GitHub token)
 
 ### 2. Create the environment
 
