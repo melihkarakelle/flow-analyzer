@@ -12,6 +12,7 @@ solver running at ~400 million cell updates per second in a single Metal kernel.
 ![MLX](https://img.shields.io/badge/GPU-MLX%20%2B%20Metal-ff6f00)
 ![three.js](https://img.shields.io/badge/UI-three.js-049EF4?logo=threedotjs&logoColor=white)
 ![No build step](https://img.shields.io/badge/build%20step-none-success)
+![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 
 <img src="docs/img/cessna-streamlines.png" alt="Streamlines and surface speed around a Cessna 172, lattice Boltzmann on the GPU" width="100%">
 
@@ -204,3 +205,8 @@ new wing preset → save a project.
 - [three.js](https://threejs.org) (MIT) — vendored in `web/vendor/`
 - Airfoil coordinates from the UIUC Airfoil Coordinates Database
 - [MLX](https://github.com/ml-explore/mlx) by Apple
+
+## License
+
+MIT — see [LICENSE](LICENSE). Bundled third-party parts keep their own licences (NeuralFoil weights: MIT,
+`core/nf_weights/LICENSE-NeuralFoil.txt`; three.js: MIT; airfoil coordinates: UIUC Airfoil Coordinates Database).
