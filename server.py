@@ -342,6 +342,14 @@ class Handler(BaseHTTPRequestHandler):
         n = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(n) if n else b""
         try:
+            if path == "/api/snapshot":
+                fname = Path(self.headers.get("X-Filename", "")).name
+                if not re.fullmatch(r"[a-z0-9_-]{1,60}\.png", fname) or not raw.startswith(b"\x89PNG"):
+                    raise ValueError("bad snapshot name or data")
+                d = ROOT / "docs" / "img"
+                d.mkdir(parents=True, exist_ok=True)
+                (d / fname).write_bytes(raw)
+                return self._send(200, {"ok": True, "path": f"docs/img/{fname}"})
             if path == "/api/flow/upload":
                 fname = Path(self.headers.get("X-Filename", "upload.stl")).name
                 if not fname.lower().endswith((".stl", ".obj")):

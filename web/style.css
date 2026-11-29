@@ -69,3 +69,8 @@ td button{padding:1px 6px}
   #panel{width:100%;height:46%;border-right:none;border-bottom:1px solid var(--line)}
   #results{flex-basis:50%}
 }
+#snap{position:absolute;top:10px;right:10px;font-size:11px;padding:3px 8px;opacity:.75}
+#snap:hover{opacity:1}
+.chart h3{display:flex;justify-content:space-between;align-items:center}
+.chart h3 button{font-size:10px;padding:1px 6px;opacity:.6}
+.chart h3 button:hover{opacity:1}

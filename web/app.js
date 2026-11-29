@@ -94,11 +94,32 @@ const charts = {};
 function chartBox(id, title) {
   if (!charts[id]) {
     const d = document.createElement('div'); d.className = 'chart';
-    d.innerHTML = `<h3>${title}</h3><canvas></canvas>`; $('charts').appendChild(d);
+    d.innerHTML = `<h3><span></span><button title="Save chart as PNG">PNG</button></h3><canvas></canvas>`; $('charts').appendChild(d);
+    d.querySelector('button').onclick = () => saveChartPNG(id);
     charts[id] = { el: d, cv: d.querySelector('canvas'), spec: null };
   }
-  charts[id].el.querySelector('h3').textContent = title;
+  charts[id].el.querySelector('h3 span').textContent = title;
   return charts[id];
+}
+function download(url, name) {
+  // save into the project (docs/img) and also offer a browser download
+  fetch(url).then((r) => r.blob()).then((b) => fetch('/api/snapshot', { method: 'POST', headers: { 'X-Filename': name }, body: b }))
+    .then((r) => r.json()).then((j) => toast(j.ok ? 'Saved ' + j.path : j.error, !j.ok)).catch((e) => toast(e.message, true));
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+function saveChartPNG(id) {
+  // repaint at 2x on an opaque background so the PNG reads well outside the app
+  const c = charts[id]; const cv = c.cv, W = cv.clientWidth, H = cv.clientHeight;
+  const out = document.createElement('canvas'); out.width = W * 2; out.height = (H + 26) * 2;
+  const g = out.getContext('2d'); g.fillStyle = '#101722'; g.fillRect(0, 0, out.width, out.height);
+  g.fillStyle = '#c9d4e3'; g.font = '600 24px system-ui'; g.fillText(c.el.querySelector('h3 span').textContent, 16, 34);
+  paintChart(c); g.drawImage(cv, 0, 52, W * 2, H * 2);
+  download(out.toDataURL('image/png'), `flow-analyzer-${id}.png`);
+}
+function saveViewPNG() {
+  const pr = renderer.getPixelRatio(); renderer.setPixelRatio(Math.max(2, pr)); resize();
+  renderer.render(scene, camera); const url = renderer.domElement.toDataURL('image/png');
+  renderer.setPixelRatio(pr); resize(); download(url, `flow-analyzer-${tab === 'flow' ? 'flow' : 'wing'}-3d.png`);
 }
 function clearCharts() { $('charts').innerHTML = ''; for (const k in charts) delete charts[k]; }
 function drawChart(id, title, spec) { const c = chartBox(id, title); c.spec = spec; paintChart(c); }
@@ -499,6 +520,8 @@ function renderFlowResults() {
   drawChart('cm', 'Pitching moment and side force', { xlabel: 'flow-throughs', series: [
     { x: ft, y: h.map((r) => r.Cm), color: '#a78bfa', label: 'Cm' }, { x: ft, y: h.map((r) => r.CY), color: '#5fd38d', label: 'CY', axis: 'r' }] });
 }
+
+$('snap').onclick = saveViewPNG;
 
 /* display controls */
 const outs = [['dSeedPos', 2], ['dN', 0], ['dPN', 0], ['dSlicePos', 2]];
